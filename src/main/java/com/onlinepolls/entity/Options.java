@@ -9,10 +9,11 @@ import lombok.Data;
 @Entity
 @Data
 public class Options {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
-    private int pollId;
+
     private String text;
+
+    private int pollId;
 }
