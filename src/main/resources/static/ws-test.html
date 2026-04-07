@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Poll WebSocket Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        pre { background: #f4f4f4; padding: 12px; min-height: 180px; }
+        button { margin-right: 8px; }
+        input { margin-right: 8px; }
+    </style>
+</head>
+<body>
+<h2>Poll WebSocket Test</h2>
+
+<label for="pollId">Poll Id:</label>
+<input id="pollId" type="number" value="1" min="1">
+<button onclick="connectSocket()">Connect</button>
+<button onclick="requestResults()">Request Results (/app)</button>
+
+<pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+    let stompClient = null;
+
+    function log(message) {
+        const logBox = document.getElementById('log');
+        logBox.textContent += message + '\n';
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function connectSocket() {
+        const pollId = document.getElementById('pollId').value;
+        const socket = new SockJS('/ws');
+        stompClient = Stomp.over(socket);
+
+        stompClient.connect({}, function () {
+            log('Connected to /ws');
+
+            stompClient.subscribe('/topic/polls/' + pollId + '/options', function (message) {
+                log('[options] ' + message.body);
+            });
+
+            stompClient.subscribe('/topic/polls/' + pollId + '/votes', function (message) {
+                log('[votes] ' + message.body);
+            });
+
+            stompClient.subscribe('/topic/polls/' + pollId + '/results', function (message) {
+                log('[results] ' + message.body);
+            });
+
+            log('Subscribed for poll ' + pollId);
+        });
+    }
+
+    function requestResults() {
+        if (!stompClient || !stompClient.connected) {
+            log('Connect first.');
+            return;
+        }
+
+        const pollId = document.getElementById('pollId').value;
+        stompClient.send('/app/polls/' + pollId + '/results', {}, '{}');
+        log('Sent request to /app/polls/' + pollId + '/results');
+    }
+</script>
+</body>
+</html>
+
