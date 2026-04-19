@@ -11,7 +11,7 @@ import jakarta.persistence.Id;
 public class Votes {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private int votesId;
 
     private int pollId;
     private int optionId;
