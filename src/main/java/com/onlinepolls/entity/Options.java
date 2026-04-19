@@ -1,9 +1,6 @@
 package com.onlinepolls.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
@@ -11,9 +8,11 @@ import lombok.Data;
 public class Options {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private int optionId;
 
     private String text;
 
-    private int pollId;
+    @ManyToOne
+    @JoinColumn(name = "poll_id")
+    private Poll poll;
 }
