@@ -8,9 +8,11 @@ import com.onlinepolls.repository.PollRepo;
 import com.onlinepolls.repository.VotesRepo;
 import com.onlinepolls.services.PollService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,51 +23,30 @@ import java.util.stream.Collectors;
 public class PollController {
 
     private final PollService pollService;
-    private final PollRepo pollRepo;
-    private final OptionsRepo optionsRepo;
-    private final VotesRepo votesRepo;
 
-    public PollController(PollService pollService, PollRepo pollRepo, OptionsRepo optionsRepo, VotesRepo votesRepo) {
+    public PollController(PollService pollService) {
         this.pollService = pollService;
-        this.pollRepo = pollRepo;
-        this.optionsRepo = optionsRepo;
-        this.votesRepo = votesRepo;
     }
 
     @PostMapping("/poll")
-    public ResponseEntity<Poll> createPoll(@RequestBody Poll poll) {
-        return ResponseEntity.ok(pollRepo.save(poll));
+    public Poll createPoll(@RequestBody Poll poll) {
+        return pollService.saveMyPoll(poll);
     }
 
     @PostMapping("/option")
-    public ResponseEntity<Options> addOption(@RequestBody Options option) {
-        return ResponseEntity.ok(optionsRepo.save(option));
+    public Options addOption(@RequestBody Options option , @RequestBody Poll pollId) {
+        return pollService.saveMyOptions(option, pollId);
     }
 
     @PostMapping("/vote/{pollId}/{optionId}")
-    public ResponseEntity<String> vote(@PathVariable int pollId, @PathVariable int optionId, HttpServletRequest request) {
+    public String vote(@PathVariable int pollId, @PathVariable int optionId, HttpServletRequest request) {
         String userIp = request.getRemoteAddr();
         pollService.vote(pollId, optionId, userIp);
-        return ResponseEntity.ok("Vote submitted successfully");
+        return "Vote submitted successfully" ;
     }
 
     @GetMapping("/results/{pollId}")
-    public ResponseEntity<List<Map<String, Object>>> getResults(@PathVariable int pollId) {
-        Map<Integer, Long> voteCountByOption = votesRepo.findAll().stream()
-                .filter(v -> v.getPollId() == pollId)
-                .collect(Collectors.groupingBy(Votes::getOptionId, Collectors.counting()));
-
-        List<Map<String, Object>> results = optionsRepo.findAll().stream()
-                .filter(o -> o.getPollId() == pollId)
-                .map(o -> {
-                    Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("optionId", o.getId());
-                    row.put("optionText", o.getText());
-                    row.put("votes", voteCountByOption.getOrDefault(o.getId(), 0L));
-                    return row;
-                })
-                .toList();
-
-        return ResponseEntity.ok(results);
+    public List<Options> findByPollId(@PathVariable int pollId) {
+        return Collections.singletonList(pollService.findOptions(pollId));
     }
 }
